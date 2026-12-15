@@ -1,3 +1,9 @@
+-include .env
+
+MIGRATION_DIR := ./migration/postgres
+MIGRATION_DSN := postgres://$(APP_REPOSITORY_POSTGRES_USERNAME):$(APP_REPOSITORY_POSTGRES_PASSWORD)@$(APP_REPOSITORY_POSTGRES_ADDRESS)/$(APP_REPOSITORY_POSTGRES_NAME)?sslmode=disable
+
+
 # =============================================================================
 # Переменные
 # =============================================================================
@@ -26,6 +32,22 @@ build: ## Сборка приложения
 .PHONY: test
 test: ## Запуск тестов
 	go test -count=1 -v ./...
+# Переменные
+MIGRATION_DIR  ?= migration/postgres
+MIGRATION_DSN  ?= postgres://catalog_user:catalog_pass@localhost:5429/catalog_db?sslmode=disable
+
+.PHONY: migrate-up
+migrate-up: ## Apply all pending migrations
+	migrate -database "$(MIGRATION_DSN)" -path $(MIGRATION_DIR) up
+
+.PHONY: migrate-down
+migrate-down: ## Rollback all migrations
+	migrate -database "$(MIGRATION_DSN)" -path $(MIGRATION_DIR) down -all
+
+.PHONY: migrate-create
+migrate-create: ## Create a new migration pair (NAME=migration_name)
+	migrate create -ext sql -dir $(MIGRATION_DIR) -seq $(NAME)
+
 
 # =============================================================================
 # Качество кода
