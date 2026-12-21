@@ -1,44 +1,31 @@
 package main
 
 import (
-	"context"
 	"fmt"
-	"log"
+	"os"
 
-	"github.com/Pak3n/order-service/internal/app/config"
-	rhealth "github.com/Pak3n/order-service/internal/app/handler/http/health"
-	rprocessor "github.com/Pak3n/order-service/internal/app/processor/http"
-	rcpostgres "github.com/Pak3n/order-service/internal/app/repository/conn/postgres"
+	"github.com/urfave/cli/v2"
+
+	"github.com/Pak3n/order-service/cmd"
 )
 
 func main() {
-	if err := run(); err != nil {
-		log.Fatalf("Application failed: %v", err)
-	}
-}
-
-func run() error {
-	config.Load()
-	cfg := config.Root
-
-	dbClient, err := rcpostgres.NewClient(context.Background(), cfg.Repository.Postgres)
-	if err != nil {
-		return fmt.Errorf("failed to connect to PostgreSQL: %w", err)
-	}
-	defer func() {
-		if err := dbClient.Close(); err != nil {
-			log.Printf("Failed to close DB: %v", err)
-		}
-	}()
-	log.Printf("PostgreSQL connection established")
-
-	hHealth := rhealth.NewHandler()
-
-	httpProc := rprocessor.NewHTTP(hHealth, cfg.Processor.WebServer)
-
-	if err := httpProc.Serve(); err != nil {
-		return fmt.Errorf("failed to start HTTP server: %w", err)
+	app := &cli.App{
+		Name:    "order-service",
+		Version: "1.0.0",
+		Usage:   "Order management service",
+		Commands: []*cli.Command{
+			cmd.WebServer(),
+		},
+		Flags: []cli.Flag{
+			&cli.BoolFlag{
+				Name:  "no-json",
+				Usage: "Use simple log format instead of JSON",
+			},
+		},
 	}
 
-	return nil
+	if err := app.Run(os.Args); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+	}
 }

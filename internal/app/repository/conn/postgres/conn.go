@@ -3,10 +3,10 @@ package rcpostgres
 import (
 	"context"
 	"fmt"
-	"log"
 	"net/url"
 	"time"
 
+	"github.com/rs/zerolog/log"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -40,7 +40,7 @@ func NewClient(ctx context.Context, cfg section.RepositoryPostgres) (*Client, er
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to open PostgreSQL connection: %w", err)
+		return nil, fmt.Errorf("gorm.Open: %w", err)
 	}
 
 	sqlDB, err := db.DB()
@@ -57,7 +57,7 @@ func NewClient(ctx context.Context, cfg section.RepositoryPostgres) (*Client, er
 		return nil, fmt.Errorf("failed to ping PostgreSQL: %w", err)
 	}
 
-	log.Printf("PostgreSQL connection established")
+	log.Info().Msg("PostgreSQL connection established")
 
 	return &Client{db: db, cfg: cfg}, nil
 }
@@ -73,4 +73,21 @@ func (c *Client) Close() error {
 	}
 
 	return nil
+}
+
+func (c *Client) GetDB(ctx context.Context) *gorm.DB {
+	if tx := getTxFromCtx(ctx); tx != nil {
+		return tx
+	}
+	return c.db
+}
+
+func (c *Client) InsideTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	if tx := getTxFromCtx(ctx); tx != nil {
+		return fn(ctx)
+	}
+
+	return c.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return fn(ctxWithTx(ctx, tx))
+	})
 }
