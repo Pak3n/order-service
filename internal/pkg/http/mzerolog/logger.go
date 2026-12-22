@@ -51,6 +51,7 @@ func (m *middleware) Callback(c *gin.Context) {
 
 	event.
 		Err(err).
+		Ctx(c.Request.Context()).
 		Dur("exec_time", time.Since(start)).
 		Str("client_ip", c.ClientIP()).
 		Msg(sb.String())

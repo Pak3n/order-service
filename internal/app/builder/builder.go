@@ -100,6 +100,9 @@ func (b *Builder) Run() {
 	log.Info().Msg("Application initialized")
 	defer log.Info().Msg("Application completed")
 
+	go b.printErrors()
+	go b.waitForSignal()
+
 	for _, proc := range b.processors {
 		proc.StartAsync(b.ctx, &b.wg)
 	}
@@ -107,8 +110,23 @@ func (b *Builder) Run() {
 	b.wg.Wait()
 }
 
+func (b *Builder) waitForSignal() {
+	<-b.ctx.Done()
+	log.Info().Msg("Shutdown signal received")
+}
+
+func (b *Builder) printErrors() {
+	for err := range b.chErrors {
+		log.Error().Err(err).Msg("Processor error")
+	}
+}
+
 func (b *Builder) exec(cb func(b *Builder)) {
 	if b.err != nil {
+		select {
+		case b.chErrors <- b.err:
+		default:
+		}
 		return
 	}
 	cb(b)
