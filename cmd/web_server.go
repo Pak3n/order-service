@@ -27,7 +27,11 @@ func cmdWebServer(cCtx *cli.Context) error {
 	b.BuildConfig()
 	b.BuildRepoConnPostgres()
 	b.BuildHealthHandler()
+	b.BuildRepoOrder()
+	b.BuildServiceOrder()
+	b.BuildHandlerOrder()
 	b.BuildProcHttp()
 	b.Run()
+
 	return nil
 }
